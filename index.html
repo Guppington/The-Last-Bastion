@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Last Bastion - Defend Humanity's Last Stand</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #ffffff;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #gameHeader {
+            height: 60px;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 2px solid #ff6b35;
+        }
+        
+        #gameTitle {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b35;
+            text-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+        
+        #gameStats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        #gameMain {
+            flex: 1;
+            display: flex;
+        }
+        
+        #gameBoard {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #2a2a4a, #1a1a2e);
+        }
+        
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+        
+        #gamePanel {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-left: 2px solid #ff6b35;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .panel-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 107, 53, 0.1);
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            border-radius: 5px;
+        }
+        
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ff6b35;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .defense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .defense-item:hover {
+            background: rgba(255, 107, 53, 0.2);
+            border-color: #ff6b35;
+        }
+        
+        .defense-item.selected {
+            background: rgba(255, 107, 53, 0.3);
+            border-color: #ff6b35;
+        }
+        
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .loading-text {
+            font-size: 24px;
+            color: #ff6b35;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b35, #ff8c42);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .tutorial-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 107, 53, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 100;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .building-instructions {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #ff6b35;
+            padding: 20px;
+            border: 2px solid #ff6b35;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 200;
+            max-width: 400px;
+        }
+        
+        .building-instructions h3 {
+            margin-bottom: 10px;
+            color: #ff6b35;
+        }
+        
+        .building-instructions p {
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .building-instructions button {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        
+        .building-instructions button:hover {
+            background: #ff8c42;
+        }
+        
+        .game-message {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 150;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .game-message.success {
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+        }
+        
+        .game-message.error {
+            background: rgba(244, 67, 54, 0.9);
+            color: white;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .defense-stats {
+            font-size: 11px;
+            color: #ccc;
+            margin-top: 4px;
+        }
+        
+        .defense-cost {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        .start-wave-btn {
+            width: 100%;
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        
+        .start-wave-btn:hover {
+            background: #ff8c42;
+        }
+        
+        .start-wave-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        
+        .structure-info {
+            background: rgba(255, 107, 53, 0.1);
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            border-radius: 5px;
+            padding: 10px;
+        }
+        
+        .structure-info h4 {
+            color: #ff6b35;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        
+        .structure-stats {
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .structure-stats div {
+            margin-bottom: 3px;
+        }
+        
+        .upgrade-btn {
+            width: 100%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 3px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .upgrade-btn:hover {
+            background: #45a049;
+        }
+        
+        .upgrade-placeholder {
+            color: #888;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .grid-highlight {
+            position: absolute;
+            pointer-events: none;
+            border: 2px solid #ff6b35;
+            background: rgba(255, 107, 53, 0.2);
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loading-text">INITIALIZING LAST BASTION DEFENSE SYSTEMS...</div>
+        <div class="loading-bar">
+            <div class="loading-progress"></div>
+        </div>
+    </div>
+    
+    <div id="gameContainer" style="display: none;">
+        <div id="gameHeader">
+            <div id="gameTitle">LAST BASTION</div>
+            <div id="gameStats">
+                <div class="stat">
+                    <span>💰</span>
+                    <span id="money">100</span>
+                </div>
+                <div class="stat">
+                    <span>❤️</span>
+                    <span id="health">100</span>
+                </div>
+                <div class="stat">
+                    <span>🌊</span>
+                    <span>Wave <span id="wave">1</span></span>
+                </div>
+                <div class="stat">
+                    <span>⏱️</span>
+                    <span id="timer">30s</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="gameMain">
+            <div id="gameBoard">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+            
+            <div id="gamePanel">
+                <div class="panel-section">
+                    <div class="panel-title">Defense Structures</div>
+                    <div id="defenseList">
+                        <!-- Defense items will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="panel-title">Upgrades</div>
+                    <div id="upgradeList">
+                        <!-- Upgrade items will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="panel-title">Cards</div>
+                    <div id="cardList">
+                        <!-- Card items will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="panel-section">
+                    <div class="panel-title">Wave Info</div>
+                    <div id="waveInfo">
+                        <div>Next wave in: <span id="nextWaveTimer">30s</span></div>
+                        <div>Enemies: <span id="enemyCount">5</span></div>
+                        <div>Difficulty: <span id="difficulty">Easy</span></div>
+                        <button id="startWaveButton" class="start-wave-btn">Start Next Wave</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tutorial Hint -->
+    <div id="tutorialHint" class="tutorial-hint">
+        💡 Click on a defense type in the right panel, then click on the grid to place it!
+    </div>
+    
+    <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
